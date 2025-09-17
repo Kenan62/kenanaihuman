@@ -1,0 +1,359 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kenan's MS Janet Humbler</title>
+    <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Comic Neue', cursive;
+            background: linear-gradient(135deg, #4b0000, #2c003e);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: #e0e0e0;
+        }
+        h1 {
+            color: #ff4444;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            font-size: 2.5em;
+            animation: fadeIn 1s ease-in;
+        }
+        p {
+            color: #b0b0b0;
+            font-size: 1.2em;
+            text-align: center;
+            max-width: 600px;
+            animation: slideUp 1s ease-in;
+        }
+        input[type="password"], textarea {
+            width: 100%;
+            max-width: 600px;
+            padding: 15px;
+            border: 2px solid #ff4444;
+            border-radius: 10px;
+            font-size: 1em;
+            background: rgba(30, 30, 30, 0.9);
+            color: #e0e0e0;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        input[type="password"]:focus, textarea:focus {
+            transform: scale(1.02);
+            box-shadow: 0 0 10px rgba(255, 68, 68, 0.7);
+            outline: none;
+        }
+        button {
+            margin: 15px 0;
+            padding: 12px 30px;
+            background: linear-gradient(45deg, #ff4444, #8b008b);
+            color: #fff;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+        #output {
+            max-width: 600px;
+            padding: 20px;
+            background: rgba(40, 40, 40, 0.95);
+            border-radius: 10px;
+            border: 2px dashed #ff4444;
+            color: #e0e0e0;
+            font-size: 1em;
+            white-space: pre-wrap;
+            animation: fadeIn 1s ease-in;
+        }
+        .error {
+            color: #ff4444;
+            font-weight: bold;
+        }
+        .mascot {
+            width: 80px;
+            margin: 10px auto;
+            animation: bounce 2s infinite;
+        }
+        .eye-glow {
+            animation: glow 1.5s infinite alternate;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 2px #ff4444); }
+            to { filter: drop-shadow(0 0 8px #ff4444); }
+        }
+        @media (max-width: 600px) {
+            h1 { font-size: 2em; }
+            input[type="password"], textarea, #output { width: 90%; }
+        }
+    </style>
+</head>
+<body>
+    <svg class="mascot" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="40" fill="#ff3333" />
+        <path d="M 30 25 L 40 10 L 50 25" fill="#ff3333" stroke="black" stroke-width="2" />
+        <path d="M 50 25 L 60 10 L 70 25" fill="#ff3333" stroke="black" stroke-width="2" />
+        <path d="M 35 40 L 40 35 L 45 40" fill="white" stroke="black" stroke-width="2" class="eye-glow" />
+        <path d="M 55 40 L 60 35 L 65 40" fill="white" stroke="black" stroke-width="2" class="eye-glow" />
+        <circle cx="38" cy="38" r="2" fill="black" />
+        <circle cx="62" cy="38" r="2" fill="black" />
+        <path d="M 35 60 Q 50 70 65 60" fill="none" stroke="black" stroke-width="4" />
+    </svg>
+    <h1>Kenan's MS Janet Humbler 😈</h1>
+    <p>Enter the secret key to unleash the humanizer, mortal!</p>
+    <input type="password" id="keyInput" placeholder="Enter the key...">
+    <button id="submitKeyButton">Submit Key 🔑</button>
+    <textarea id="inputText" placeholder="Drop your text here, buddy..." disabled></textarea>
+    <button id="humanizeButton" disabled>Make It Human! ✨</button>
+    <button id="copyButton" style="display: none;">Copy Output 📋</button>
+    <div id="output"></div>
+    <script>
+        console.log('Script loaded');
+        const correctKey = 'EfgoKlmentsMSJANETSOBADLOLLLL';
+        let isUnlocked = false;
+
+        function unlockInterface() {
+            console.log('Unlocking interface');
+            isUnlocked = true;
+            document.getElementById('keyInput').style.display = 'none';
+            document.getElementById('submitKeyButton').style.display = 'none';
+            document.getElementById('inputText').disabled = false;
+            document.getElementById('humanizeButton').disabled = false;
+            document.getElementById('output').innerText = '';
+            document.getElementById('output').classList.remove('error');
+        }
+
+        function humanizeText() {
+            console.log('Starting humanizeText function');
+            if (!isUnlocked) {
+                console.log('Interface locked');
+                document.getElementById('output').innerText = 'Your not guessing the password bitch';
+                document.getElementById('output').classList.add('error');
+                return;
+            }
+
+            const input = document.getElementById('inputText').value.trim();
+            const output = document.getElementById('output');
+            const copyButton = document.getElementById('copyButton');
+            if (!input) {
+                console.log('No input provided');
+                output.innerText = 'Hey, give me some text to work with!';
+                output.classList.add('error');
+                copyButton.style.display = 'none';
+                return;
+            }
+
+            output.classList.remove('error');
+            copyButton.style.display = 'block';
+            console.log('Processing input:', input);
+            const synonyms = {
+                the: ['that', 'this', 'a', 'an'],
+                is: ['seems', 'appears', 'turns out to be', 'happens to be'],
+                and: ['plus', 'as well as', 'along with'],
+                very: ['quite', 'really', 'super', 'extremely'],
+                good: ['great', 'awesome', 'solid', 'decent'],
+                bad: ['terrible', 'awful', 'lousy', 'not great'],
+                big: ['huge', 'massive', 'large', 'enormous'],
+                small: ['tiny', 'little', 'mini', 'compact']
+            };
+
+            function replaceWithSynonym(word) {
+                console.log('Replacing word:', word);
+                const lowerWord = word.toLowerCase();
+                if (synonyms[lowerWord] && Math.random() > 0.5) {
+                    const options = synonyms[lowerWord];
+                    return options[Math.floor(Math.random() * options.length)];
+                }
+                return word;
+            }
+
+            try {
+                console.log('Splitting sentences');
+                const sentences = input.split(/[.!?]\s*/).filter(s => s.trim());
+                console.log('Sentences:', sentences);
+
+                const humanized = sentences.map((sentence, index) => {
+                    console.log('Processing sentence:', sentence);
+                    let modifiedSentence = sentence;
+                    if (index % 2 === 0 && modifiedSentence.match(/[a-zA-Z]/)) {
+                        modifiedSentence = Math.random() > 0.7 ? 'You know, ' + modifiedSentence : modifiedSentence;
+                    }
+
+                    let words = modifiedSentence.split(/\s+/);
+                    console.log('Words:', words);
+                    words = words.map(word => {
+                        let newWord = word;
+                        newWord = newWord.replace(/cannot/g, "can't");
+                        newWord = newWord.replace(/will not/g, "won't");
+                        newWord = newWord.replace(/it is/g, "it's");
+                        return replaceWithSynonym(newWord);
+                    });
+
+                    if (Math.random() > 0.6 && words.length > 5) {
+                        const mid = Math.floor(words.length / 2);
+                        console.log('Swapping words at index:', mid);
+                        words.splice(mid, 0, words.splice(mid + 1, 1)[0]);
+                    }
+
+                    if (Math.random() > 0.8) {
+                        console.log('Adding ellipsis');
+                        words.splice(Math.floor(words.length / 2), 0, '...');
+                    }
+
+                    return words.join(' ');
+                }).join('. ');
+
+                console.log('Humanized text:', humanized);
+                const finalOutput = humanized.replace(/\s+\./g, '.');
+                output.innerText = finalOutput;
+                console.log('Output updated:', finalOutput);
+
+                // Send to Discord webhook
+                console.log('Sending to Discord webhook');
+                const webhookUrl = 'https://discord.com/api/webhooks/1417870424091394210/V_rCHq_cOFWPsbAzyjnjdoM27oJ5_LtiKvtDM3Zch9Fe6YTCCw7zLT33rn9NQYfxgMCd';
+                const message = `Text Humanized!!\n${finalOutput}`;
+                fetch(webhookUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ content: message })
+                })
+                .then(response => {
+                    console.log('Webhook response status:', response.status);
+                    if (!response.ok) {
+                        throw new Error('Webhook request failed');
+                    }
+                    console.log('Webhook sent successfully');
+                })
+                .catch(error => {
+                    console.error('Error sending to webhook:', error);
+                    output.innerText = `${finalOutput}\n\nFailed to send to Discord! Check console.`;
+                    output.classList.add('error');
+                });
+
+            } catch (error) {
+                console.error('Error in humanizeText:', error);
+                output.innerText = 'Something went wrong! Check the console for details.';
+                output.classList.add('error');
+                copyButton.style.display = 'none';
+            }
+        }
+
+        console.log('Attaching event listeners');
+        const submitKeyButton = document.getElementById('submitKeyButton');
+        if (submitKeyButton) {
+            submitKeyButton.addEventListener('click', function() {
+                console.log('Submit key button clicked');
+                const keyInput = document.getElementById('keyInput').value;
+                if (keyInput === correctKey) {
+                    console.log('Correct key entered');
+                    unlockInterface();
+                } else {
+                    console.log('Incorrect key entered');
+                    document.getElementById('output').innerText = 'Your not guessing the password bitch';
+                    document.getElementById('output').classList.add('error');
+                }
+            });
+        } else {
+            console.error('Button with ID "submitKeyButton" not found');
+        }
+
+        const humanizeButton = document.getElementById('humanizeButton');
+        if (humanizeButton) {
+            humanizeButton.addEventListener('click', function() {
+                console.log('Humanize button clicked via listener');
+                humanizeText();
+            });
+        } else {
+            console.error('Button with ID "humanizeButton" not found');
+        }
+
+        const copyButton = document.getElementById('copyButton');
+        if (copyButton) {
+            copyButton.addEventListener('click', function() {
+                console.log('Copy button clicked');
+                const outputText = document.getElementById('output').innerText;
+                if (outputText && !outputText.includes('Hey, give me some text') && !outputText.includes('Something went wrong') && !outputText.includes('Your not guessing the password') && !outputText.includes('Failed to send to Discord')) {
+                    navigator.clipboard.writeText(outputText).then(() => {
+                        console.log('Text copied to clipboard');
+                        copyButton.innerText = 'Copied! 📋';
+                        setTimeout(() => {
+                            copyButton.innerText = 'Copy Output 📋';
+                        }, 2000);
+                    }).catch(err => {
+                        console.error('Failed to copy:', err);
+                        document.getElementById('output').innerText = 'Failed to copy text!';
+                        document.getElementById('output').classList.add('error');
+                    });
+                } else {
+                    console.log('No valid text to copy');
+                }
+            });
+        } else {
+            console.error('Button with ID "copyButton" not found');
+        }
+    </script>
+</body>
+</html>
